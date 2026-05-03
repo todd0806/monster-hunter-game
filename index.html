@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>打怪升級遊戲</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        
+        .game-container {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 10px;
+            min-height: 100vh;
+        }
+        
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.3);
+            padding: 12px 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .level-badge {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .gold-display {
+            color: #ffd700;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        /* Player Stats */
+        .player-stats {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.4);
+        }
+        
+        .player-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .hp-bar-container {
+            background: rgba(0,0,0,0.3);
+            height: 24px;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 8px;
+        }
+        
+        .hp-bar {
+            background: linear-gradient(90deg, #11998e 0%, #38ef7d 100%);
+            height: 100%;
+            transition: width 0.3s ease;
+            border-radius: 12px;
+        }
+        
+        .hp-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 12px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            color: #ffd700;
+            font-weight: bold;
+        }
+        
+        /* Battle Arena */
+        .battle-arena {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .monster {
+            font-size: 60px;
+            animation: float 2s ease-in-out infinite;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        
+        .monster:active {
+            transform: scale(0.9);
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .monster-hp-bar {
+            width: 150px;
+            height: 12px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 6px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        
+        .monster-hp {
+            background: linear-gradient(90deg, #eb3349 0%, #f45c43 100%);
+            height: 100%;
+            transition: width 0.2s ease;
+        }
+        
+        .monster-name {
+            margin-top: 8px;
+            font-size: 16px;
+            color: #ff6b6b;
+        }
+        
+        .damage-text {
+            position: absolute;
+            font-size: 32px;
+            font-weight: bold;
+            color: #ff4757;
+            animation: damageAnim 0.5s ease-out forwards;
+            pointer-events: none;
+        }
+        
+        @keyframes damageAnim {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-50px) scale(1.5); }
+        }
+        
+        /* Buttons */
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .btn {
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            touch-action: manipulation;
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+        }
+        
+        .btn-attack {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 65, 108, 0.4);
+        }
+        
+        .btn-heal {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(56, 239, 125, 0.4);
+        }
+        
+        .btn-upgrade {
+            grid-column: span 2;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+        }
+        
+        /* Equipment */
+        .equipment-section {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .section-title {
+            font-size: 16px;
+            margin-bottom: 12px;
+            color: #f093fb;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .equipment-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        
+        .equipment-slot {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            border: 2px dashed rgba(255,255,255,0.2);
+            min-height: 70px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .equipment-slot.filled {
+            border: 2px solid #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+        }
+        
+        .equip-icon {
+            font-size: 28px;
+        }
+        
+        .equip-name {
+            font-size: 11px;
+            margin-top: 5px;
+            color: #ffd700;
+        }
+        
+        .equip-bonus {
+            font-size: 10px;
+            color: #38ef7d;
+        }
+        
+        /* Log */
+        .game-log {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 12px;
+            height: 120px;
+            overflow-y: auto;
+            font-size: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .log-entry {
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .log-entry.damage { color: #ff6b6b; }
+        .log-entry.heal { color: #38ef7d; }
+        .log-entry.drop { color: #ffd700; }
+        .log-entry.levelup { color: #f093fb; }
+        .log-entry.gold { color: #ffd700; }
+        
+        /* Rewards Animation */
+        .reward-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 20px 30px;
+            border-radius: 15px;
+            border: 2px solid #ffd700;
+            z-index: 100;
+            animation: popIn 0.3s ease-out;
+            text-align: center;
+        }
+        
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        .reward-popup h3 {
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+        
+        /* Stats Summary */
+        .stats-summary {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 12px;
+        }
+        
+        .summary-item span {
+            color: #f093fb;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="level-badge">Lv.<span id="playerLevel">1</span></div>
+            <div class="gold-display">💰 <span id="gold">0</span></div>
+        </div>
+        
+        <!-- Player Stats -->
+        <div class="player-stats">
+            <div class="player-name">🦸 勇者 <span id="playerName">冒險者</span></div>
+            <div class="hp-bar-container">
+                <div class="hp-bar" id="hpBar" style="width: 100%"></div>
+                <span class="hp-text"><span id="currentHp">100</span> / <span id="maxHp">100</span></span>
+            </div>
+            <div class="stats-row">
+                <div class="stat-item">攻擊力 <span class="stat-value" id="attack">10</span></div>
+                <div class="stat-item">防禦力 <span class="stat-value" id="defense">0</span></div>
+                <div class="stat-item">經驗值 <span class="stat-value" id="exp">0</span>/<span id="expNeeded">100</span></div>
+            </div>
+        </div>
+        
+        <!-- Stats Summary -->
+        <div class="stats-summary">
+            <div class="summary-item">擊殺: <span id="killCount">0</span></div>
+            <div class="summary-item">掉落: <span id="dropCount">0</span></div>
+            <div class="summary-item">升級: <span id="levelUpCount">0</span></div>
+        </div>
+        
+        <!-- Battle Arena -->
+        <div class="battle-arena" id="battleArena">
+            <div class="monster" id="monster" onclick="attack()">👹</div>
+            <div class="monster-hp-bar">
+                <div class="monster-hp" id="monsterHp" style="width: 100%"></div>
+            </div>
+            <div class="monster-name" id="monsterName">史萊姆</div>
+            <div style="margin-top: 8px; font-size: 12px; color: #888;">HP: <span id="monsterHpText">30</span></div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <button class="btn btn-attack" onclick="attack()">⚔️ 攻擊</button>
+            <button class="btn btn-heal" onclick="heal()">💚 回血</button>
+            <button class="btn btn-upgrade" onclick="upgradeEquipment()">⬆️ 強化裝備 ($<span id="upgradeCost">50</span>)</button>
+        </div>
+        
+        <!-- Equipment -->
+        <div class="equipment-section">
+            <div class="section-title">🎒 裝備欄</div>
+            <div class="equipment-grid">
+                <div class="equipment-slot" id="equip-weapon">
+                    <div class="equip-icon">🗡️</div>
+                    <div class="equip-name">無</div>
+                </div>
+                <div class="equipment-slot" id="equip-armor">
+                    <div class="equip-icon">🛡️</div>
+                    <div class="equip-name">無</div>
+                </div>
+                <div class="equipment-slot" id="equip-accessory">
+                    <div class="equip-icon">💍</div>
+                    <div class="equip-name">無</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Game Log -->
+        <div class="game-log" id="gameLog">
+            <div class="log-entry">⚔️ 歡迎來到打怪世界！點擊怪物進行攻擊</div>
+        </div>
+    </div>
+    
+    <script>
+        // Game State
+        const gameState = {
+            player: {
+                level: 1,
+                exp: 0,
+                expNeeded: 100,
+                currentHp: 100,
+                maxHp: 100,
+                baseAttack: 10,
+                baseDefense: 0,
+                gold: 0,
+                equipment: {
+                    weapon: null,
+                    armor: null,
+                    accessory: null
+                }
+            },
+            stats: {
+                kills: 0,
+                drops: 0,
+                levelUps: 0
+            },
+            monster: null
+        };
+        
+        // Monster Database
+        const monsters = [
+            { name: '史萊姆', emoji: '🟢', hp: 30, exp: 10, gold: 5, minLevel: 1 },
+            { name: '哥布林', emoji: '👺', hp: 50, exp: 20, gold: 10, minLevel: 1 },
+            { name: '殭屍', emoji: '🧟', hp: 80, exp: 35, gold: 15, minLevel: 2 },
+            { name: '狼人', emoji: '🐺', hp: 120, exp: 50, gold: 25, minLevel: 3 },
+            { name: '石頭人', emoji: '🗿', hp: 200, exp: 80, gold: 40, minLevel: 4 },
+            { name: '火龍', emoji: '🐉', hp: 500, exp: 200, gold: 100, minLevel: 6 },
+            { name: '惡魔', emoji: '👿', hp: 800, exp: 350, gold: 200, minLevel: 8 },
+            { name: '死神', emoji: '💀', hp: 1500, exp: 600, gold: 500, minLevel: 10 }
+        ];
+        
+        // Equipment Database
+        const equipmentDB = {
+            weapons: [
+                { name: '木劍', attack: 2, cost: 10 },
+                { name: '鐵劍', attack: 5, cost: 30 },
+                { name: '銀劍', attack: 10, cost: 80 },
+                { name: '藍寶劍', attack: 20, cost: 200 },
+                { name: '炎神之劍', attack: 40, cost: 500 },
+                { name: '屠龍刀', attack: 80, cost: 1500 }
+            ],
+            armors: [
+                { name: '皮甲', defense: 2, cost: 10 },
+                { name: '鐵甲', defense: 5, cost: 30 },
+                { name: '銀甲', defense: 10, cost: 80 },
+                { name: '藍寶甲', defense: 20, cost: 200 },
+                { name: '火焰甲', defense: 40, cost: 500 },
+                { name: '龍鱗甲', defense: 80, cost: 1500 }
+            ],
+            accessories: [
+                { name: '敏捷戒指', attack: 1, defense: 1, cost: 15 },
+                { name: '力量戒指', attack: 3, cost: 50 },
+                { name: '守護戒指', defense: 3, cost: 50 },
+                { name: '幸運戒指', attack: 5, defense: 5, cost: 150 },
+                { name: '天使戒指', attack: 10, defense: 10, cost: 400 },
+                { name: '惡魔戒指', attack: 20, defense: 20, cost: 1200 }
+            ]
+        };
+        
+        // Get current equipment stats
+        function getEquipmentStats() {
+            let attack = 0;
+            let defense = 0;
+            
+            const weapon = gameState.player.equipment.weapon;
+            const armor = gameState.player.equipment.armor;
+            const accessory = gameState.player.equipment.accessory;
+            
+            if (weapon) attack += weapon.attack || 0;
+            if (armor) defense += armor.defense || 0;
+            if (accessory) {
+                attack += accessory.attack || 0;
+                defense += accessory.defense || 0;
+            }
+            
+            return { attack, defense };
+        }
+        
+        // Update UI
+        function updateUI() {
+            const { attack, defense } = getEquipmentStats();
+            const totalAttack = gameState.player.baseAttack + attack;
+            const totalDefense = gameState.player.baseDefense + defense;
+            
+            document.getElementById('playerLevel').textContent = gameState.player.level;
+            document.getElementById('gold').textContent = gameState.player.gold;
+            document.getElementById('currentHp').textContent = gameState.player.currentHp;
+            document.getElementById('maxHp').textContent = gameState.player.maxHp;
+            document.getElementById('attack').textContent = totalAttack;
+            document.getElementById('defense').textContent = totalDefense;
+            document.getElementById('exp').textContent = gameState.player.exp;
+            document.getElementById('expNeeded').textContent = gameState.player.expNeeded;
+            document.getElementById('killCount').textContent = gameState.stats.kills;
+            document.getElementById('dropCount').textContent = gameState.stats.drops;
+            document.getElementById('levelUpCount').textContent = gameState.stats.levelUps;
+            
+            const hpPercent = (gameState.player.currentHp / gameState.player.maxHp) * 100;
+            document.getElementById('hpBar').style.width = hpPercent + '%';
+            
+            // Update upgrade cost
+            const upgradeCost = gameState.player.level * 50;
+            document.getElementById('upgradeCost').textContent = upgradeCost;
+            
+            // Update equipment slots
+            updateEquipmentSlot('equip-weapon', gameState.player.equipment.weapon);
+            updateEquipmentSlot('equip-armor', gameState.player.equipment.armor);
+            updateEquipmentSlot('equip-accessory', gameState.player.equipment.accessory);
+            
+            if (gameState.monster) {
+                const monsterHpPercent = (gameState.monster.currentHp / gameState.monster.hp) * 100;
+                document.getElementById('monsterHp').style.width = monsterHpPercent + '%';
+                document.getElementById('monsterHpText').textContent = gameState.monster.currentHp;
+            }
+        }
+        
+        function updateEquipmentSlot(slotId, equip) {
+            const slot = document.getElementById(slotId);
+            if (equip) {
+                slot.classList.add('filled');
+                const icon = slot.querySelector('.equip-icon');
+                const name = slot.querySelector('.equip-name');
+                
+                if (slotId === 'equip-weapon') icon.textContent = '⚔️';
+                else if (slotId === 'equip-armor') icon.textContent = '🛡️';
+                else icon.textContent = '💍';
+                
+                name.textContent = equip.name;
+                
+                // Add bonus display
+                let bonus = '';
+                if (equip.attack) bonus += `攻+${equip.attack} `;
+                if (equip.defense) bonus += `防+${equip.defense}`;
+                
+                if (bonus && !slot.querySelector('.equip-bonus')) {
+                    const bonusEl = document.createElement('div');
+                    bonusEl.className = 'equip-bonus';
+                    bonusEl.textContent = bonus;
+                    slot.appendChild(bonusEl);
+                }
+            } else {
+                slot.classList.remove('filled');
+                slot.querySelector('.equip-name').textContent = '無';
+                const bonusEl = slot.querySelector('.equip-bonus');
+                if (bonusEl) bonusEl.remove();
+            }
+        }
+        
+        // Spawn Monster
+        function spawnMonster() {
+            const availableMonsters = monsters.filter(m => m.minLevel <= gameState.player.level);
+            const monsterTemplate = availableMonsters[Math.floor(Math.random() * availableMonsters.length)];
+            
+            // Scale monster with player level
+            const levelScale = 1 + (gameState.player.level - monsterTemplate.minLevel) * 0.2;
+            
+            gameState.monster = {
+                ...monsterTemplate,
+                currentHp: Math.floor(monsterTemplate.hp * levelScale),
+                maxHp: Math.floor(monsterTemplate.hp * levelScale),
+                exp: Math.floor(monsterTemplate.exp * levelScale),
+                gold: Math.floor(monsterTemplate.gold * levelScale)
+            };
+            
+            document.getElementById('monster').textContent = gameState.monster.emoji;
+            document.getElementById('monsterName').textContent = gameState.monster.name;
+            updateUI();
+        }
+        
+        // Attack
+        function attack() {
+            if (!gameState.monster) {
+                spawnMonster();
+                return;
+            }
+            
+            const { attack } = getEquipmentStats();
+            const damage = Math.max(1, attack + Math.floor(Math.random() * 5));
+            
+            gameState.monster.currentHp -= damage;
+            showDamage(damage);
+            addLog(`⚔️ 攻擊 ${gameState.monster.name} 造成 ${damage} 傷害！`, 'damage');
+            
+            if (gameState.monster.currentHp <= 0) {
+                killMonster();
+            }
+            
+            updateUI();
+        }
+        
+        // Show damage number
+        function showDamage(damage) {
+            const arena = document.getElementById('battleArena');
+            const monsterEl = document.getElementById('monster');
+            const rect = monsterEl.getBoundingClientRect();
+            
+            const damageText = document.createElement('div');
+            damageText.className = 'damage-text';
+            damageText.textContent = '-' + damage;
+            damageText.style.left = (rect.left + rect.width / 2) + 'px';
+            damageText.style.top = rect.top + 'px';
+            
+            document.body.appendChild(damageText);
+            
+            setTimeout(() => damageText.remove(), 500);
+        }
+        
+        // Kill Monster
+        function killMonster() {
+            const monster = gameState.monster;
+            gameState.stats.kills++;
+            
+            // Gain EXP
+            gameState.player.exp += monster.exp;
+            addLog(`💀 擊殺 ${monster.name}！獲得 ${monster.exp} 經驗值`, 'damage');
+            
+            // Gain Gold
+            gameState.player.gold += monster.gold;
+            addLog(`💰 獲得 ${monster.gold} 金幣`, 'gold');
+            
+            // Check for equipment drop
+            if (Math.random() < 0.3) {
+                dropEquipment();
+            }
+            
+            // Check level up
+            if (gameState.player.exp >= gameState.player.expNeeded) {
+                levelUp();
+            }
+            
+            // Spawn new monster after delay
+            setTimeout(() => spawnMonster(), 500);
+        }
+        
+        // Drop Equipment
+        function dropEquipment() {
+            const types = ['weapons', 'armors', 'accessories'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            const db = equipmentDB[type];
+            
+            // Drop equipment appropriate for player level
+            const maxIndex = Math.min(gameState.player.level + 1, db.length) - 1;
+            const index = Math.floor(Math.random() * (maxIndex + 1));
+            const equip = db[index];
+            
+            const slotKey = type === 'weapons' ? 'weapon' : type === 'armors' ? 'armor' : 'accessory';
+            
+            if (!gameState.player.equipment[slotKey] || 
+                (equip.attack && equip.attack > gameState.player.equipment[slotKey].attack) ||
+                (equip.defense && equip.defense > gameState.player.equipment[slotKey].defense)) {
+                
+                gameState.player.equipment[slotKey] = equip;
+                gameState.stats.drops++;
+                
+                const equipTypeName = type === 'weapons' ? '武器' : type === 'armors' ? '防具' : '飾品';
+                addLog(`🎉 掉落 ${equipTypeName}：${equip.name}！`, 'drop');
+                showReward(`🎉 獲得新裝備！`, `${equip.name}\n攻擊+${equip.attack || 0} 防禦+${equip.defense || 0}`);
+            }
+        }
+        
+        // Level Up
+        function levelUp() {
+            gameState.player.level++;
+            gameState.player.exp -= gameState.player.expNeeded;
+            gameState.player.expNeeded = Math.floor(gameState.player.expNeeded * 1.5);
+            gameState.player.maxHp = Math.floor(100 + (gameState.player.level - 1) * 20);
+            gameState.player.currentHp = gameState.player.maxHp;
+            gameState.player.baseAttack += 2 + Math.floor(gameState.player.level / 2);
+            gameState.player.baseDefense += 1 + Math.floor(gameState.player.level / 3);
+            gameState.stats.levelUps++;
+            
+            addLog(`⭐ 升級了！現在是 Lv.${gameState.player.level}！`, 'levelup');
+            showReward(`⭐ 升級！`, `等級: ${gameState.player.level}\n最大HP: ${gameState.player.maxHp}\n攻擊力: ${gameState.player.baseAttack}`);
+        }
+        
+        // Heal
+        function heal() {
+            if (gameState.player.currentHp >= gameState.player.maxHp) {
+                addLog('💚 血量已滿！', 'heal');
+                return;
+            }
+            
+            const healAmount = Math.floor(gameState.player.maxHp * 0.3);
+            gameState.player.currentHp = Math.min(gameState.player.maxHp, gameState.player.currentHp + healAmount);
+            
+            addLog(`💚 恢復了 ${healAmount} 點血量！`, 'heal');
+            updateUI();
+        }
+        
+        // Upgrade Equipment
+        function upgradeEquipment() {
+            const cost = gameState.player.level * 50;
+            
+            if (gameState.player.gold < cost) {
+                addLog(`💰 金幣不足！需要 ${cost} 金幣`, 'gold');
+                return;
+            }
+            
+            gameState.player.gold -= cost;
+            
+            // Upgrade all equipment
+            const { attack, defense } = getEquipmentStats();
+            const bonus = Math.floor(gameState.player.level * 1.5);
+            
+            if (gameState.player.equipment.weapon) {
+                gameState.player.equipment.weapon.attack += bonus;
+            }
+            if (gameState.player.equipment.armor) {
+                gameState.player.equipment.armor.defense += bonus;
+            }
+            if (gameState.player.equipment.accessory) {
+                gameState.player.equipment.accessory.attack += Math.floor(bonus / 2);
+                gameState.player.equipment.accessory.defense += Math.floor(bonus / 2);
+            }
+            
+            addLog(`⬆️ 裝備強化成功！攻擊+${bonus} 防禦+${bonus}`, 'levelup');
+            updateUI();
+        }
+        
+        // Add Log
+        function addLog(text, type = '') {
+            const log = document.getElementById('gameLog');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry ' + type;
+            entry.textContent = text;
+            log.insertBefore(entry, log.firstChild);
+            
+            // Keep only last 50 entries
+            while (log.children.length > 50) {
+                log.removeChild(log.lastChild);
+            }
+        }
+        
+        // Show Reward Popup
+        function showReward(title, desc) {
+            const popup = document.createElement('div');
+            popup.className = 'reward-popup';
+            popup.innerHTML = `<h3>${title}</h3><p>${desc.replace(/\n/g, '<br>')}</p>`;
+            document.body.appendChild(popup);
+            
+            setTimeout(() => popup.remove(), 2000);
+        }
+        
+        // Initialize
+        spawnMonster();
+        updateUI();
+    </script>
+</body>
+</html>
